@@ -267,10 +267,15 @@ def is_chinese(text):
 
 def tokenize(d, txt, eng):
     from . import rag_tokenizer
+    from .arabic_tokenizer import is_arabic as _is_arabic, tokenize as _arabic_tokenize
     d["content_with_weight"] = txt
     t = re.sub(r"</?(table|td|caption|tr|th)( [^<>]{0,12})?>", " ", txt)
-    d["content_ltks"] = rag_tokenizer.tokenize(t)
-    d["content_sm_ltks"] = rag_tokenizer.fine_grained_tokenize(d["content_ltks"])
+    if _is_arabic(t):
+        d["content_ltks"] = _arabic_tokenize(t)
+        d["content_sm_ltks"] = _arabic_tokenize(t)
+    else:
+        d["content_ltks"] = rag_tokenizer.tokenize(t)
+        d["content_sm_ltks"] = rag_tokenizer.fine_grained_tokenize(d["content_ltks"])
 
 
 def split_with_pattern(d, pattern: str, content: str, eng) -> list:
@@ -391,7 +396,13 @@ def tokenize_table(tbls, doc, eng, batch_size=10):
                 add_positions(d, poss)
             res.append(d)
             continue
-        de = "; " if eng else "； "
+        from .arabic_tokenizer import is_arabic as _is_arabic
+        if eng:
+            de = "; "
+        elif rows and isinstance(rows[0], str) and _is_arabic(rows[0]):
+            de = " ؛ "
+        else:
+            de = "； "
         for i in range(0, len(rows), batch_size):
             d = copy.deepcopy(doc)
             r = de.join(rows[i:i + batch_size])
