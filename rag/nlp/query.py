@@ -56,6 +56,22 @@ class FulltextQueryer(QueryBase):
         otxt = txt
         txt = self.rmWWW(txt)
 
+        from .arabic_tokenizer import is_arabic as _is_arabic, tokenize as _arabic_tokenize
+        if _is_arabic(otxt):
+            tks = _arabic_tokenize(txt).split()
+            keywords = [t for t in tks if t]
+            tks_w = self.tw.weights(tks, preprocess=False)
+            tks_w = [(re.sub(r"[ \\\"'^]", "", tk), w) for tk, w in tks_w]
+            tks_w = [(re.sub(r"^[\+-]", "", tk), w) for tk, w in tks_w if tk]
+            tks_w = [(tk.strip(), w) for tk, w in tks_w if tk.strip()]
+            q = ["({}^{:.4f})".format(tk, w) for tk, w in tks_w if tk and not re.match(r"[.^+\(\)-]", tk)]
+            if not q:
+                q.append(txt)
+            query = " ".join(q)
+            return MatchTextExpr(
+                self.query_fields, query, 100, {"original_query": original_query}
+            ), keywords
+
         if not self.is_chinese(txt):
             txt = self.rmWWW(txt)
             tks = rag_tokenizer.tokenize(txt).split()
