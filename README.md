@@ -1,3 +1,21 @@
+## Arabic NLP in this fork
+
+This fork adds proper Arabic text handling to RAGFlow's chunking and retrieval. Upstream RAGFlow ran Arabic text through its Chinese-oriented tokenizer, which split Arabic words incorrectly, so Arabic questions often found no matching chunks.
+
+**What changed** (branch [`feature/arabic-nlp-v2`](https://github.com/MoJadalhaq/ragflow/tree/feature/arabic-nlp-v2), based on RAGFlow v0.25.6):
+
+- `rag/nlp/arabic_tokenizer.py`: a dedicated Arabic tokenizer with normalization, sentence splitting and stopword handling.
+- `rag/nlp/__init__.py` and `rag/app/naive.py`: Arabic text is detected and routed to the new tokenizer during chunking, including Arabic table separators.
+- `rag/nlp/query.py`: the same tokenizer runs on the query path, so query tokens match the Arabic-tokenized chunks.
+
+**Result:** average token overlap between Arabic queries and their matching chunks rose from 29% to 96% in my benchmark, and Arabic questions now return grounded answers.
+
+**Commits:** [01b1eee](https://github.com/MoJadalhaq/ragflow/commit/01b1eee) (tokenizer for chunking and retrieval) and [f3a60fe](https://github.com/MoJadalhaq/ragflow/commit/f3a60fe) (query path).
+
+Maintained by [Mohammed Jadalhaq](https://github.com/MoJadalhaq). The rest of this README is the upstream project's.
+
+---
+
 <div align="center">
 <a href="https://cloud.ragflow.io/">
 <img src="web/src/assets/logo-with-text.svg" width="520" alt="ragflow logo">
